@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wavesearch"
+version = "0.1.0"
+description = "Tool for searching through audio using wavelets"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pywavelets>=1.8",
+    "scipy>=1.13",
+    "soundfile>=0.12",
+]
+
+[project.scripts]
+waves-cli = "wavesearch.cli.main:app"
+waves-gui = "wavesearch.gui.main:main"
+
+[project.optional-dependencies]
+cli = ["typer>=0.15"]
+gui = ["PyQt6>=6.8"]
+api = ["fastapi>=0.115", "uvicorn[standard]>=0.34"]
+api-test = ["playwright>=1.55"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-qt>=4.5",
+    "hypothesis>=6.100",
+    "ruff>=0.11",
+    "ty>=0.0.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wavesearch"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: integration tests",
+    "gui_integration: native GUI integration tests",
+    "app_integration: web application integration tests",
+    "gui_headed: visible native desktop GUI tests (requires an interactive display)",
+    "app_headed: headed Chromium browser tests (requires Playwright Chromium)",
+]
+
+[tool.ruff]
+line-length = 88
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.ty.environment]
+python-version = "3.11"

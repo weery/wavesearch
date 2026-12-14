@@ -3,6 +3,18 @@ __pycache__/
 *.py[codz]
 *$py.class
 
+# Generated synthetic audio and manifests
+datasets/generated/*
+!datasets/generated/.gitkeep
+datasets/manifests/*
+!datasets/manifests/.gitkeep
+
+# Local music-editor project state and audio assets
+.wavesearch/
+
+# Generated headed-test screenshots
+/test_results/
+
 # C extensions
 *.so
 
