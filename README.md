@@ -51,6 +51,12 @@ The GUI Music editor tab provides project reopening and editing controls, and
 the app exposes `/api/music` project endpoints. See
 [the music editor guide](./docs/music/README.md) for the current scope.
 
+The GUI's **Visualizers** tab loads WAV files and displays waveform, Fourier
+spectrogram, CWT scalogram, DWT energy, and extracted audio features. Load a
+second WAV to compare the pair in exact, structural, and musical modes. To keep
+analysis responsive, each file is limited to its first 10 seconds and
+downsampled to at most 8 kHz.
+
 ## Similarity proof of concept
 
 The in-memory similarity package compares signals in exact, structural, and

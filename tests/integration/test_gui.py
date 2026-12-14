@@ -10,11 +10,16 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QPushButton,
     QSpinBox,
+    QTableWidget,
+    QTabWidget,
 )
 
+import wavesearch.gui.analysis as analysis_gui
 from wavesearch.gui import music as music_gui
+from wavesearch.gui.analysis import AnalysisPlot
 from wavesearch.gui.main import QFileDialog, create_window
 from wavesearch.music import ProjectStore
+from wavesearch.synth import generate_sine, save_wav
 
 pytestmark = [pytest.mark.integration, pytest.mark.gui_integration]
 
@@ -33,6 +38,9 @@ def test_main_window_generates_a_wav(qtbot, monkeypatch, tmp_path) -> None:
     sound_type = window.findChild(QComboBox, "soundType")
     instrument = window.findChild(QComboBox, "instrument")
     assert window.windowTitle() == "WaveSearch"
+    tabs = window.findChild(QTabWidget)
+    assert tabs is not None
+    assert tabs.tabText(2) == "Visualizers"
     assert button is not None
     assert sound_type is not None
     assert instrument is not None
@@ -46,6 +54,73 @@ def test_main_window_generates_a_wav(qtbot, monkeypatch, tmp_path) -> None:
     instrument_output = tmp_path / "instrument.wav"
     assert instrument_output.exists()
     assert instrument_output.stat().st_size > 44
+
+
+def test_visualizers_analyze_wav_and_compare_two_sources(
+    qtbot, monkeypatch, tmp_path
+) -> None:
+    source_path = save_wav(
+        generate_sine(440, 0.5, sample_rate=8_000),
+        tmp_path / "source.wav",
+    )
+    comparison_path = save_wav(
+        generate_sine(880, 0.5, sample_rate=8_000),
+        tmp_path / "comparison.wav",
+    )
+    selected_paths = iter((source_path, comparison_path))
+    monkeypatch.setattr(
+        analysis_gui.QFileDialog,
+        "getOpenFileName",
+        lambda *_args, **_kwargs: (str(next(selected_paths)), "WAV audio (*.wav)"),
+    )
+    widget = analysis_gui.create_analysis_widget()
+    qtbot.addWidget(widget)
+
+    load_source = widget.findChild(QPushButton, "loadAnalysisSourceButton")
+    load_comparison = widget.findChild(QPushButton, "loadAnalysisComparisonButton")
+    source_label = widget.findChild(QLabel, "analysisSourceLabel")
+    feature_table = widget.findChild(QTableWidget, "analysisFeatureTable")
+    comparison_table = widget.findChild(QTableWidget, "analysisComparisonTable")
+    plots = [
+        widget.findChild(AnalysisPlot, object_name)
+        for object_name in ("waveformPlot", "fourierPlot", "cwtPlot", "dwtPlot")
+    ]
+    assert load_source is not None
+    assert load_comparison is not None
+    assert source_label is not None
+    assert feature_table is not None
+    assert comparison_table is not None
+    assert all(plot is not None for plot in plots)
+
+    qtbot.mouseClick(load_source, Qt.MouseButton.LeftButton)
+    assert "source.wav" in source_label.text()
+    assert feature_table.rowCount() == 11
+    feature_names = []
+    for row in range(feature_table.rowCount()):
+        feature_name = feature_table.item(row, 0)
+        assert feature_name is not None
+        feature_names.append(feature_name.text())
+    assert "Dominant Frequency Hz" in feature_names
+    assert all(not plot.grab().isNull() for plot in plots if plot is not None)
+
+    qtbot.mouseClick(load_comparison, Qt.MouseButton.LeftButton)
+    assert comparison_table.rowCount() == 3
+    first_mode = comparison_table.item(0, 0)
+    assert first_mode is not None
+    assert first_mode.text() == "Exact"
+
+
+def test_visualizer_limits_analysis_duration_and_sample_rate(tmp_path) -> None:
+    source_path = save_wav(
+        generate_sine(440, 12, sample_rate=16_000),
+        tmp_path / "long-source.wav",
+    )
+
+    representation, source_description = analysis_gui._read_analysis_audio(source_path)
+
+    assert representation.sample_rate == 8_000
+    assert representation.audio.duration == pytest.approx(10)
+    assert "first 10s shown" in source_description
 
 
 def test_music_workspace_creates_and_renders_project(

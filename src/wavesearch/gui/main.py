@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from wavesearch.gui.analysis import create_analysis_widget
 from wavesearch.gui.music import create_music_widget
 from wavesearch.synth import generate_instrument_note, generate_sine, save_wav
 
@@ -110,6 +111,7 @@ def create_window() -> QMainWindow:
     music_workspace.setWidgetResizable(True)
     music_workspace.setWidget(create_music_widget())
     tabs.addTab(music_workspace, "Music editor")
+    tabs.addTab(create_analysis_widget(), "Visualizers")
     window.setCentralWidget(tabs)
     window.resize(960, 680)
     return window
